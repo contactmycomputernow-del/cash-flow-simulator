@@ -1133,7 +1133,7 @@ function importBackup(file) {
   if (!('serviceWorker' in navigator) || !/^https:$|^http:$/.test(location.protocol)) return;
   // Ask the browser not to evict local data (best effort; installed apps usually get it automatically).
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
-  var reloading = false;
+  var reloading = false, updateRequested = false;   // reload ONLY after the customer taps Update (never on first install)
   function offerUpdate(worker) {
     if (document.getElementById('flv-update')) return;
     var bar = document.createElement('div');
@@ -1146,12 +1146,12 @@ function importBackup(file) {
     var b = document.createElement('button');
     b.type = 'button'; b.textContent = 'Update';
     b.style.cssText = 'border:0;border-radius:999px;padding:8px 14px;background:#BCA16B;color:#1E2B30;font:inherit;cursor:pointer';
-    b.onclick = function () { b.disabled = true; worker.postMessage('SKIP_WAITING'); };
+    b.onclick = function () { b.disabled = true; updateRequested = true; worker.postMessage('SKIP_WAITING'); };
     bar.appendChild(b);
     document.body.appendChild(bar);
   }
   navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (reloading) return; reloading = true; location.reload();
+    if (reloading || !updateRequested) return; reloading = true; location.reload();
   });
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js').then(function (reg) {
